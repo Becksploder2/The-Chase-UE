@@ -4,8 +4,12 @@ extends Node3D
 static var selected_preview_format := "UK"
 var camera: Camera3D
 var orbit := 0.0
+var embedded := false
+var live_markers: Array[MeshInstance3D] = []
 
 func _unhandled_key_input(event: InputEvent) -> void:
+ if embedded:
+  return
  if event is InputEventKey and event.pressed:
   if event.keycode == KEY_ESCAPE:
    get_tree().change_scene_to_file("res://scenes/bootstrap.tscn")
@@ -15,19 +19,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
  orbit += delta
- if camera != null:
+ if camera != null and not embedded:
   camera.position.x = sin(orbit * 0.15) * 1.4
   camera.look_at(Vector3(0, 1.1, 0))
 
 func _ready() -> void:
- studio_format = selected_preview_format
+ if not embedded:
+  studio_format = selected_preview_format
  var root: Node3D = self
  camera = Camera3D.new()
  camera.position = Vector3(0, 7.2, 17)
- camera.look_at(Vector3(0, 1.1, 0))
  camera.current = true
  camera.fov = 60
  root.add_child(camera)
+ camera.look_at(Vector3(0, 1.1, 0))
  var environment := WorldEnvironment.new()
  var env := Environment.new()
  env.background_mode = Environment.BG_COLOR
@@ -51,15 +56,19 @@ func _ready() -> void:
    block(root, Vector3(side * 10.25, 0.7 + j * 0.7, -6 + j * 1.6), Vector3(0.18, 0.12, 0.8), Color("#3cb8ff"), true)
  if studio_format == "UK":
   build_uk_reference_set(root)
-  add_preview_legend(root)
+  build_uk_entrance(root)
+  if not embedded:
+   add_preview_legend(root)
   return
  if studio_format == "GSN":
   build_gsn_reference_set(root)
-  add_preview_legend(root)
+  if not embedded:
+   add_preview_legend(root)
   return
  if studio_format == "ABC":
   build_abc_reference_set(root)
-  add_preview_legend(root)
+  if not embedded:
+   add_preview_legend(root)
   return
  # Illuminated red C entrance arch behind the raised Chaser platform.
  # The right-hand side stays open to form the characteristic C silhouette.
@@ -273,3 +282,38 @@ func add_studio_spots(root: Node3D, accent: Color) -> void:
   light.light_energy = 1.8
   light.omni_range = 10.0
   root.add_child(light)
+
+func build_uk_entrance(root: Node3D) -> void:
+ # Continuous curved red C, with a clear opening and dark entrance behind it.
+ for i in range(29):
+  var angle := deg_to_rad(45.0 + float(i) * 270.0 / 28.0)
+  var segment := MeshInstance3D.new()
+  var shape := BoxMesh.new()
+  shape.size = Vector3(0.65, 0.43, 0.55)
+  segment.mesh = shape
+  segment.position = Vector3(cos(angle) * 2.4, 3.3 + sin(angle) * 2.4, -7.55)
+  segment.rotation.z = angle
+  var material := StandardMaterial3D.new()
+  material.albedo_color = Color("#e71d35")
+  material.emission_enabled = true
+  material.emission = material.albedo_color
+  segment.material_override = material
+  root.add_child(segment)
+
+func update_live_board(player_step: int, chaser_step: int) -> void:
+ if live_markers.is_empty():
+  for color in [Color("#35ff91"), Color("#ff273a")]:
+   var marker := MeshInstance3D.new()
+   var shape := SphereMesh.new()
+   shape.radius = 0.23
+   shape.height = 0.46
+   marker.mesh = shape
+   var material := StandardMaterial3D.new()
+   material.albedo_color = color
+   material.emission_enabled = true
+   material.emission = color
+   marker.material_override = material
+   add_child(marker)
+   live_markers.append(marker)
+ live_markers[0].position = Vector3(-1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(player_step) / 8.0, 0.0, 1.0)))
+ live_markers[1].position = Vector3(1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(chaser_step) / 8.0, 0.0, 1.0)))
