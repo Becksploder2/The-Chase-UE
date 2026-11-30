@@ -1,7 +1,7 @@
 name: Build Native Godot Chase UE
 on:
   push:
-    branches: [main]
+    branches: [main, 3d-rewrite]
     paths:
       - 'scripts/**'
       - 'scenes/**'
@@ -19,12 +19,12 @@ jobs:
           - os: ubuntu-latest
             preset: Windows Desktop
             output: build/windows/TheChase.exe
-            artifact: TheChase-Godot-Windows
+            artifact: TheChase-3D-Windows
             files: build/windows/
           - os: ubuntu-latest
             preset: macOS
             output: build/macos/TheChase.zip
-            artifact: TheChase-Godot-macOS
+            artifact: TheChase-3D-macOS
             files: build/macos/
     runs-on: ${{ matrix.os }}
     steps:
