@@ -1050,7 +1050,11 @@ func clear_ui() -> void:
  for child in overlay.get_children():
   child.queue_free()
  for child in stage.get_children():
+  stage.remove_child(child)
   child.queue_free()
+ live_view = null
+ live_studio = null
+ live_format = ""
 
 func heading(t: String) -> void:
  var l := Label.new()
@@ -2947,7 +2951,34 @@ func show_chaser_lounge() -> void:
   label(person_name + ": " + ("That's a tough question!" if i % 2 == 0 else "Come on, bring that money home!"))
  action("RETURN TO THE CHASE", show_head_to_head)
 
+var live_studio: Node3D
+var live_view: SubViewport
+var live_format := ""
+
 func draw_studio() -> void:
+ var visual_mode := studio_mode().to_upper()
+ if not is_instance_valid(live_view):
+  var container := SubViewportContainer.new()
+  container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+  container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  container.stretch = true
+  stage.add_child(container)
+  live_view = SubViewport.new()
+  live_view.own_world_3d = true
+  live_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+  container.add_child(live_view)
+ if not is_instance_valid(live_studio) or live_format != visual_mode:
+  if is_instance_valid(live_studio):
+   live_studio.queue_free()
+  live_studio = load("res://scripts/studio_3d.gd").new()
+  live_studio.set("embedded", true)
+  live_studio.set("studio_format", visual_mode)
+  live_view.add_child(live_studio)
+  live_format = visual_mode
+ if phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
+  live_studio.call("update_live_board", player_lane, chaser_lane)
+
+func draw_legacy_studio() -> void:
  var visual_mode := studio_mode()
  var bg := Color("#111c49") if visual_mode == "uk" else Color("#103668") if visual_mode == "gsn" else Color("#163c70") if visual_mode == "abc" else Color("#291143")
  rect(stage, Vector2.ZERO, Vector2(1280, 720), bg)
