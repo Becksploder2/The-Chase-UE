@@ -1824,7 +1824,13 @@ func show_intro() -> void:
   cast_card(current_host())
   var contestants_word := "three" if mode == "abc" or mode == "revival" else "four"
   var currency_word := "pounds" if mode == "uk" else "dollars"
-  label("%s: These %s people have never met. Can they work as a team and take away thousands of %s? The Chase is On!" % [current_host(), contestants_word, currency_word])
+  var spiel := "These %s people have never met. Can they work as a team and take away thousands of %s? The Chase is On!" % [contestants_word, currency_word]
+  match current_host():
+   "Brooke Burns":
+    spiel = "Welcome to The Chase! Tonight, %s contestants will face one of the toughest quiz minds in the world. Can they build a fortune and outrun the Chaser? Let's find out!" % contestants_word
+   "Sara Haines":
+    spiel = "Welcome to The Chase! Our %s contestants are teaming up for a chance to win big. Standing between them and the money is a formidable Chaser. Can they beat the odds? The chase is on!" % contestants_word
+  label("%s: %s" % [current_host(), spiel])
  if intro_step == 0:
   play_track("intro")
  action("NEXT", next_intro)
