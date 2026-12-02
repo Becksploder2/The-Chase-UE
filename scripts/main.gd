@@ -1223,9 +1223,7 @@ func lower_third_question(question: Array, callback: Callable, reveal_correct: b
 func show_3d_studio_preview() -> void:
  phase = "studio_3d_preview"
  clear_ui()
- var preview: Control = (load("res://scripts/studio_3d.gd") as GDScript).new() as Control
- preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
- stage.add_child(preview)
+ draw_studio()
  heading("UK CHASE · 2.5D STUDIO PROTOTYPE")
  label("EARLY 3D SET TEST · NOT THE FINAL BROADCAST RECREATION")
  action("BACK TO MAIN MENU", show_menu)
@@ -2956,6 +2954,9 @@ var live_view: SubViewport
 var live_format := ""
 
 func draw_studio() -> void:
+ if phase == "menu":
+  draw_legacy_studio()
+  return
  var visual_mode := studio_mode().to_upper()
  if not is_instance_valid(live_view):
   var container := SubViewportContainer.new()
@@ -2970,13 +2971,20 @@ func draw_studio() -> void:
  if not is_instance_valid(live_studio) or live_format != visual_mode:
   if is_instance_valid(live_studio):
    live_studio.queue_free()
-  live_studio = load("res://scripts/studio_3d.gd").new()
+  var studio_script := load("res://scripts/studio_3d.gd") as GDScript
+  if studio_script == null or not studio_script.can_instantiate():
+   draw_legacy_studio()
+   return
+  live_studio = studio_script.new() as Node3D
+  if live_studio == null:
+   draw_legacy_studio()
+   return
   live_studio.set("embedded", true)
   live_studio.set("studio_format", visual_mode)
   live_view.add_child(live_studio)
   live_format = visual_mode
  if phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
-  live_studio.call("update_live_board", player_lane, chaser_lane)
+  live_studio.call("update_live_board", clampi(head_player_step, 0, 8), clampi(head_chaser_step, 0, 8))
 
 func draw_legacy_studio() -> void:
  var visual_mode := studio_mode()
