@@ -370,3 +370,26 @@ func update_btc_clocks(player_seconds: int, chaser_seconds: int) -> void:
   return
  btc_displays[0].text = "CONTESTANT\n%02d" % player_seconds
  btc_displays[1].text = "CHASERS\n%02d" % chaser_seconds
+
+func set_broadcast_shot(game_phase: String) -> void:
+ if not is_instance_valid(camera):
+  return
+ var target := Vector3(0, 1.1, 0)
+ var position := Vector3(0, 7.2, 17)
+ var lens := 60.0
+ if studio_format == "UK":
+  if game_phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
+   position = Vector3(8.5, 6.8, 10.5)
+   target = Vector3(0, 1.7, -0.8)
+   lens = 55.0
+  elif game_phase == "cash":
+   position = Vector3(1.5, 4.2, 5.5)
+   target = Vector3(-3.3, 1.5, -6.15)
+   lens = 48.0
+ elif studio_format == "BTC" and game_phase == "btc_battle":
+  position = Vector3(0, 5.8, 13.8)
+  target = Vector3(0, 2.1, -2.0)
+  lens = 65.0
+ camera.position = position
+ camera.fov = lens
+ camera.look_at(target)
