@@ -1639,10 +1639,24 @@ func select_mode(id: String) -> void:
   action("IMPORT BTC BATTLE MUSIC", func(): import_music("btc-battle"))
  action("BACK", show_menu)
 
+var chaser_shuffle_bags: Dictionary = {}
+var last_random_chasers: Dictionary = {}
+
 func start_intro() -> void:
  var candidates := eligible_chasers()
  if not candidates.is_empty():
-  active_chaser = str(candidates[rng.randi_range(0, candidates.size() - 1)])
+  var bag: Array = chaser_shuffle_bags.get(mode, [])
+  bag = bag.filter(func(name): return candidates.has(name))
+  if bag.is_empty():
+   bag = candidates.duplicate()
+   bag.shuffle()
+   if bag.size() > 1 and bag.back() == last_random_chasers.get(mode, ""):
+    var first: Variant = bag[0]
+    bag[0] = bag.back()
+    bag[bag.size() - 1] = first
+  active_chaser = str(bag.pop_back())
+  chaser_shuffle_bags[mode] = bag
+  last_random_chasers[mode] = active_chaser
  chaser_revealed = false
  current_contestant = 1
  surviving_contestants = 0
