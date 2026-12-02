@@ -54,6 +54,11 @@ func _ready() -> void:
   block(root, Vector3(side * 10.7, 2.8, -1.5), Vector3(0.6, 5.6, 13), Color("#143c81"))
   for j in range(7):
    block(root, Vector3(side * 10.25, 0.7 + j * 0.7, -6 + j * 1.6), Vector3(0.18, 0.12, 0.8), Color("#3cb8ff"), true)
+ if studio_format == "BTC":
+  build_btc_set(root)
+  if not embedded:
+   add_preview_legend(root)
+  return
  if studio_format == "UK":
   build_uk_reference_set(root)
   build_uk_entrance(root)
@@ -131,20 +136,17 @@ func build_uk_reference_set(root: Node3D) -> void:
   for j in range(8):
    var z := -7.3 + j * 1.55
    block(root, Vector3(side * 10.2, 0.32, z), Vector3(0.18, 0.11, 0.65), Color("#216fff"), true)
- # Angular, dark central table/support structure; a distinctive wedge silhouette.
- var wedge := MeshInstance3D.new()
- wedge.name = "Angular black UK table support"
- var prism := PrismMesh.new()
- prism.size = Vector3(6.2, 3.5, 6.8)
- wedge.mesh = prism
- wedge.position = Vector3(1.3, 1.7, -0.1)
- wedge.rotation_degrees = Vector3(0, 0, 180)
- var wedge_material := StandardMaterial3D.new()
- wedge_material.albedo_color = Color("#080a12")
- wedge_material.metallic = 0.9
- wedge_material.roughness = 0.14
- wedge.material_override = wedge_material
- root.add_child(wedge)
+ # Integrated sloping Chase table, rising toward the Chaser.
+ for j in range(9):
+  var z := -4.0 + float(j)
+  var y := 2.35 - float(j) * 0.20
+  var w := 2.8 + float(j) * 0.20
+  block(root, Vector3(0, y * 0.5, z), Vector3(w, y, 0.98), Color("#090d20"))
+  block(root, Vector3(0, y + 0.06, z), Vector3(w - 0.14, 0.10, 0.88), Color("#b51c32") if j == 0 else Color("#087da9") if j <= 2 else Color("#142b77"), true)
+  for side in [-1, 1]:
+   block(root, Vector3(side * w * 0.5, y + 0.10, z), Vector3(0.08, 0.10, 0.96), Color("#d0e8ff"), true)
+ block(root, Vector3(0, 1.1, -5.4), Vector3(4.5, 2.2, 1.7), Color("#111529"))
+ block(root, Vector3(0, 2.35, -5.4), Vector3(4.7, 0.18, 1.8), Color("#bc2035"), true)
  # Raised circular plinth approximated with a cylinder and luminous rim.
  var plinth := MeshInstance3D.new()
  plinth.name = "Circular stage plinth"
@@ -315,5 +317,48 @@ func update_live_board(player_step: int, chaser_step: int) -> void:
    marker.material_override = material
    add_child(marker)
    live_markers.append(marker)
- live_markers[0].position = Vector3(-1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(player_step) / 8.0, 0.0, 1.0)))
- live_markers[1].position = Vector3(1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(chaser_step) / 8.0, 0.0, 1.0)))
+ live_markers[0].position = Vector3(-0.65, 2.65 - float(player_step) * 0.20, -4.0 + float(player_step)) if studio_format == "UK" else Vector3(-1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(player_step) / 8.0, 0.0, 1.0)))
+ live_markers[1].position = Vector3(0.65, 2.65 - float(chaser_step) * 0.20, -4.0 + float(chaser_step)) if studio_format == "UK" else Vector3(1.5, 1.8, lerpf(-4.0, 4.0, clampf(float(chaser_step) / 8.0, 0.0, 1.0)))
+
+func build_btc_set(root: Node3D) -> void:
+ # Dedicated arena: five curved desk stations, central contestant and host.
+ var blue := Color("#167dff")
+ var red := Color("#e51c43")
+ for i in range(5):
+  var angle := deg_to_rad(float(i - 2) * 15.0)
+  var station := Node3D.new()
+  station.position = Vector3(sin(angle) * 10.0, 0, -5.5 + (1.0 - cos(angle)) * 10.0)
+  station.rotation.y = -angle
+  root.add_child(station)
+  block(station, Vector3(0, 0.35, 0), Vector3(2.65, 0.7, 2.5), Color("#10162c"))
+  block(station, Vector3(0, 1.35, 0), Vector3(2.55, 1.3, 0.9), Color("#141e40"))
+  block(station, Vector3(0, 2.05, 0), Vector3(2.68, 0.15, 1.1), blue, true)
+  block(station, Vector3(0, 1.4, 0.49), Vector3(2.3, 0.82, 0.06), Color("#123f85"), true)
+  block(station, Vector3(0, 0.78, 0.49), Vector3(2.45, 0.09, 0.08), red, true)
+  var number := Label3D.new()
+  number.text = str(i + 1)
+  number.font_size = 96
+  number.pixel_size = 0.006
+  number.position = Vector3(0, 1.4, 0.56)
+  station.add_child(number)
+ for i in range(40):
+  var angle := TAU * float(i) / 40.0
+  var segment := Node3D.new()
+  segment.position = Vector3(cos(angle) * 3.7, 0.06, sin(angle) * 3.7 + 2.0)
+  segment.rotation.y = -angle
+  root.add_child(segment)
+  block(segment, Vector3.ZERO, Vector3(0.12, 0.10, 0.58), blue, true)
+ block(root, Vector3(0, 0.65, 2.0), Vector3(1.5, 1.3, 0.85), Color("#10182e"))
+ block(root, Vector3(0, 1.36, 2.0), Vector3(1.65, 0.12, 1.0), blue, true)
+ block(root, Vector3(5.8, 0.65, 2.5), Vector3(1.5, 1.3, 0.85), Color("#10182e"))
+ block(root, Vector3(5.8, 1.36, 2.5), Vector3(1.65, 0.12, 1.0), red, true)
+ for side in [-1, 1]:
+  block(root, Vector3(side * 6.1, 4.5, -7.8), Vector3(5.2, 2.1, 0.24), blue if side == -1 else red, true)
+  block(root, Vector3(side * 6.1, 4.5, -7.6), Vector3(4.9, 1.8, 0.12), Color("#080e22"))
+  var display := Label3D.new()
+  display.text = "CONTESTANT" if side == -1 else "CHASERS"
+  display.font_size = 80
+  display.pixel_size = 0.006
+  display.position = Vector3(side * 6.1, 4.5, -7.48)
+  root.add_child(display)
+ add_studio_spots(root, blue)
