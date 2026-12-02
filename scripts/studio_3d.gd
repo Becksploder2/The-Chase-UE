@@ -6,6 +6,7 @@ var camera: Camera3D
 var orbit := 0.0
 var embedded := false
 var live_markers: Array[MeshInstance3D] = []
+var btc_displays: Array[Label3D] = []
 
 func _unhandled_key_input(event: InputEvent) -> void:
  if embedded:
@@ -361,4 +362,11 @@ func build_btc_set(root: Node3D) -> void:
   display.pixel_size = 0.006
   display.position = Vector3(side * 6.1, 4.5, -7.48)
   root.add_child(display)
+  btc_displays.append(display)
  add_studio_spots(root, blue)
+
+func update_btc_clocks(player_seconds: int, chaser_seconds: int) -> void:
+ if btc_displays.size() != 2:
+  return
+ btc_displays[0].text = "CONTESTANT\n%02d" % player_seconds
+ btc_displays[1].text = "CHASERS\n%02d" % chaser_seconds
