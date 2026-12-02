@@ -2983,6 +2983,8 @@ func draw_studio() -> void:
   live_studio.set("studio_format", visual_mode)
   live_view.add_child(live_studio)
   live_format = visual_mode
+ if live_studio.has_method("set_broadcast_shot"):
+  live_studio.call("set_broadcast_shot", phase)
  if visual_mode == "BTC" and live_studio.has_method("update_btc_clocks"):
   live_studio.call("update_btc_clocks", btc_player_seconds, btc_chaser_seconds)
  if phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
