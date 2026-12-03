@@ -808,6 +808,20 @@ var question_warning := ""
 var question_bank: Array = []
 var question_categories: Dictionary = {}
 
+func three_answer_question(q: Array) -> Array:
+ var options: Array = q[1]
+ var correct: int = int(q[2])
+ var distractors: Array = []
+ for i in range(options.size()):
+  if i != correct:
+   distractors.append(options[i])
+ distractors.shuffle()
+ var selected: Array = [options[correct], distractors[0], distractors[1]]
+ # Shuffle indices rather than strings so the correct index stays authoritative.
+ var order: Array = [0, 1, 2]
+ order.shuffle()
+ return [q[0], [selected[order[0]], selected[order[1]], selected[order[2]]], order.find(0)]
+
 func load_question_bank() -> void:
  question_bank.clear()
  question_categories.clear()
@@ -815,7 +829,7 @@ func load_question_bank() -> void:
  for sample in QUESTIONS:
   var sample_key := question_key(sample)
   if not registered.has(sample_key):
-   question_bank.append(sample)
+   question_bank.append(three_answer_question(sample))
    registered[sample_key] = true
  var file := FileAccess.open("res://data/questions.json", FileAccess.READ)
  if file == null:
@@ -827,14 +841,14 @@ func load_question_bank() -> void:
   if not item is Dictionary:
    continue
   var opts = item.get("options", [])
-  if not opts is Array or opts.size() != 4:
+  if not opts is Array or opts.size() < 3:
    continue
   var q: Array = [str(item.get("question", "")), opts, int(item.get("answer", 0))]
-  if q[0] == "" or q[2] < 0 or q[2] > 3:
+  if q[0] == "" or q[2] < 0 or q[2] >= opts.size():
    continue
   var key := question_key(q)
   if not registered.has(key):
-   question_bank.append(q)
+   question_bank.append(three_answer_question(q))
    registered[key] = true
    question_categories[key] = str(item.get("category", "General Knowledge"))
 
@@ -1060,7 +1074,7 @@ func heading(t: String) -> void:
  var l := Label.new()
  l.text = t
  l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- l.add_theme_font_size_override("font_size", 34)
+ l.add_theme_font_size_override("font_size", 20)
  l.add_theme_color_override("font_color", Color("#fff0bb"))
  l.add_theme_color_override("font_shadow_color", Color("#020611"))
  l.add_theme_constant_override("shadow_offset_x", 3)
@@ -1101,7 +1115,7 @@ func label(t: String) -> void:
 func style_menu_button(b: Button) -> void:
  b.custom_minimum_size = Vector2(0, 68)
  b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- b.add_theme_font_size_override("font_size", 23)
+ b.add_theme_font_size_override("font_size", 17)
  b.add_theme_stylebox_override("normal", chase_metal_style("blue"))
  b.add_theme_stylebox_override("hover", chase_metal_style("blue"))
  b.add_theme_stylebox_override("pressed", chase_metal_style("blue"))
@@ -1153,13 +1167,13 @@ func chase_question_bar(prompt_text: String) -> void:
  text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- text_label.add_theme_font_size_override("font_size", 27)
+ text_label.add_theme_font_size_override("font_size", 18)
  text_label.add_theme_color_override("font_color", Color.WHITE)
  bar.add_child(text_label)
  question_hud.add_child(bar)
 
 func lower_third_question(question: Array, callback: Callable, reveal_correct: bool = false, selected_index: int = -1) -> void:
- # Millionaire-style lower third: question on its own upper bar, A/B and C/D below.
+ # Compact three-choice broadcast lower third.
  var panel := PanelContainer.new()
  panel.anchor_left = 0.5
  panel.anchor_right = 0.5
@@ -1167,7 +1181,7 @@ func lower_third_question(question: Array, callback: Callable, reveal_correct: b
  panel.anchor_bottom = 1.0
  panel.offset_left = -510
  panel.offset_right = 510
- panel.offset_top = -196
+ panel.offset_top = -120
  panel.offset_bottom = -12
  panel.add_theme_stylebox_override("panel", chase_metal_style("blue"))
  panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1175,7 +1189,7 @@ func lower_third_question(question: Array, callback: Callable, reveal_correct: b
  contents.add_theme_constant_override("separation", 4)
  panel.add_child(contents)
  var question_bar := PanelContainer.new()
- question_bar.custom_minimum_size = Vector2(0, 62)
+ question_bar.custom_minimum_size = Vector2(0, 42)
  question_bar.add_theme_stylebox_override("panel", chase_metal_style("blue"))
  contents.add_child(question_bar)
  var question_padding := MarginContainer.new()
@@ -1189,25 +1203,25 @@ func lower_third_question(question: Array, callback: Callable, reveal_correct: b
  prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- prompt.custom_minimum_size = Vector2(0, 44)
- prompt.add_theme_font_size_override("font_size", 23)
+ prompt.custom_minimum_size = Vector2(0, 30)
+ prompt.add_theme_font_size_override("font_size", 17)
  prompt.add_theme_color_override("font_color", Color.WHITE)
  question_padding.add_child(prompt)
  var answer_grid := GridContainer.new()
- answer_grid.columns = 2
+ answer_grid.columns = 3
  answer_grid.add_theme_constant_override("h_separation", 5)
  answer_grid.add_theme_constant_override("v_separation", 5)
  answer_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  contents.add_child(answer_grid)
- for i in range(4):
+ for i in range(3):
   var answer_index: int = i
   var choice := Button.new()
   choice.text = "%s  %s" % [char(65 + i), str(question[1][i])]
-  choice.custom_minimum_size = Vector2(0, 46)
+  choice.custom_minimum_size = Vector2(0, 34)
   choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
   choice.tooltip_text = str(question[1][i])
   choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  choice.add_theme_font_size_override("font_size", 19)
+  choice.add_theme_font_size_override("font_size", 15)
   var wrong: bool = reveal_correct and i == selected_index and i != int(question[2])
   var tile := chase_metal_style("wrong" if wrong else "blue")
   for state in ["normal", "hover", "pressed", "disabled"]:
