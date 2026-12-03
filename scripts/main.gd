@@ -1233,153 +1233,59 @@ func show_menu() -> void:
  clock.stop()
  music.stop()
  clear_ui()
- # Each format has its own studio backdrop, as in Simscraft's tabbed layout.
  var previous_mode := mode
  mode = "uk" if menu_selected_mode == "creator" else menu_selected_mode
  draw_studio()
  mode = previous_mode
  start_menu_theme()
- heading("THE CHASE · 8-BIT ULTIMATE EDITION")
- var tabs := HBoxContainer.new()
- tabs.add_theme_constant_override("separation", 7)
- tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- overlay.add_child(tabs)
- for format_id in ["uk", "gsn", "abc", "btc", "revival", "creator"]:
-  var selected_id: String = format_id
-  var tab := Button.new()
-  tab.text = {"uk":"UK","gsn":"GSN USA","abc":"ABC USA","btc":"BEAT THE CHASERS","revival":"CHASE REVIVAL","creator":"CREATE A CHASER"}[format_id]
-  tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  tab.custom_minimum_size = Vector2(120, 58)
-  tab.add_theme_font_size_override("font_size", 20)
-  var locked: bool = (format_id == "creator" or format_id == "revival") and not maverick_unlocked
-  var selected: bool = format_id == menu_selected_mode
-  # Metallic gradient fills the background BEHIND the white tab text.
-  var gradient := Gradient.new()
-  gradient.set_color(0, Color("#430b16") if locked else Color("#06234f"))
-  gradient.add_point(0.17, Color("#b12d43") if locked else Color("#267bd4"))
-  gradient.add_point(0.34, Color("#ef7281") if locked else Color("#78c9ff"))
-  gradient.add_point(0.46, Color("#a42037") if locked else Color("#1464b6"))
-  gradient.add_point(0.77, Color("#6a1023") if locked else Color("#0a367d"))
-  gradient.set_color(gradient.get_point_count() - 1, Color("#320815") if locked else Color("#031b47"))
-  var texture := GradientTexture2D.new()
-  texture.gradient = gradient
-  texture.fill_from = Vector2(0.5, 0)
-  texture.fill_to = Vector2(0.5, 1)
-  var tab_style := StyleBoxTexture.new()
-  tab_style.texture = texture
-  tab_style.texture_margin_left = 0
-  tab_style.texture_margin_right = 0
-  tab_style.texture_margin_top = 0
-  tab_style.texture_margin_bottom = 0
-  tab.add_theme_stylebox_override("normal", tab_style)
-  tab.add_theme_stylebox_override("hover", tab_style)
-  tab.add_theme_stylebox_override("pressed", tab_style)
-  tab.add_theme_stylebox_override("disabled", tab_style)
-  tab.add_theme_color_override("font_color", Color.WHITE)
-  tab.add_theme_color_override("font_hover_color", Color.WHITE)
-  tab.add_theme_color_override("font_pressed_color", Color.WHITE)
-  tab.add_theme_color_override("font_disabled_color", Color("#fff1f1") if locked else Color.WHITE)
-  tab.add_theme_color_override("font_shadow_color", Color("#030915"))
-  tab.add_theme_constant_override("shadow_offset_x", 2)
-  tab.add_theme_constant_override("shadow_offset_y", 2)
-  # Bright border and a soft outer glow emphasize the currently selected tab.
-  var glow := StyleBoxFlat.new()
-  glow.bg_color = Color.TRANSPARENT
-  glow.border_color = Color("#ff8795") if locked else Color("#b6eaff") if selected else Color("#5fa8ee")
-  glow.set_border_width_all(3 if selected or locked else 2)
-  glow.set_expand_margin_all(3 if selected else 1)
-  glow.shadow_color = Color("#ec284c", 0.70) if locked else Color("#44a9ff", 0.78 if selected else 0.32)
-  glow.shadow_size = 9 if selected or locked else 4
-  # Overlay border using a non-interactive full-rect panel.
-  var rim := Panel.new()
-  rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-  rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  rim.add_theme_stylebox_override("panel", glow)
-  tab.add_child(rim)
-  if locked:
-   tab.disabled = true
-   tab.text = ("CHASE REVIVAL" if format_id == "revival" else "CREATE A CHASER") + " · LOCKED"
-   tab.tooltip_text = "Defeat The Beast in the Final Chase to unlock."
-  tab.pressed.connect(func():
-   menu_selected_mode = selected_id
-   show_menu()
+ heading("THE CHASE · ULTIMATE EDITION")
+ action("PLAY", show_edition_menu)
+ action("OPTIONS", show_compact_options)
+ action("EXTRAS", show_compact_extras)
+ action("QUIT", func(): get_tree().quit())
+
+func show_edition_menu() -> void:
+ clear_ui()
+ draw_studio()
+ heading("SELECT EDITION")
+ for format_id in ["uk", "gsn", "abc", "btc", "revival"]:
+  var chosen: String = format_id
+  if chosen == "revival" and not maverick_unlocked:
+   label("CHASE REVIVAL · LOCKED")
+   continue
+  action(str(FORMATS[chosen]["title"]), func():
+   menu_selected_mode = chosen
+   _launch_selected_menu_mode()
   )
-  tabs.add_child(tab)
- if menu_selected_mode == "creator":
-  if maverick_unlocked:
-   show_create_chaser()
-  else:
-   heading("CREATE A CHASER · LOCKED")
-   label("DEFEAT THE BEAST IN THE FINAL CHASE TO UNLOCK")
-  return
- # Secondary controls are back in a dedicated, compact tab row.
- var section_tabs := HBoxContainer.new()
- section_tabs.add_theme_constant_override("separation", 5)
- section_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- overlay.add_child(section_tabs)
- for section_name in ["PLAY", "HOSTS", "CREATE HOST", "TEAM MEMBERS", "STUDIO", "AUDIO", "CREDITS"]:
-  var chosen: String = section_name
-  var button := Button.new()
-  button.text = chosen
-  button.custom_minimum_size = Vector2(0, 42)
-  button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  button.add_theme_font_size_override("font_size", 16)
-  button.add_theme_stylebox_override("normal", chase_metal_style("blue"))
-  button.add_theme_stylebox_override("hover", chase_metal_style("blue"))
-  button.add_theme_stylebox_override("pressed", chase_metal_style("blue"))
-  button.add_theme_color_override("font_color", Color("#fff2a3") if chosen == menu_section else Color.WHITE)
-  button.pressed.connect(func():
-   menu_section = chosen
-   show_menu()
-  )
-  section_tabs.add_child(button)
- var format_info: Dictionary = FORMATS[menu_selected_mode]
- match menu_section:
-  "PLAY":
-   heading(str(format_info["title"]))
-   # Show format details in a small plaque at the foot of the Chase table.
-   var details := "STUDIO: " + str({"uk":"UK CLASSIC","gsn":"GSN USA","abc":"ABC USA","btc":"BEAT THE CHASERS","revival":"CHASE REVIVAL"}[menu_selected_mode])
-   details += "    •    CONTESTANTS: %d    •    HOST: %s" % [int(format_info["players"]), str(format_info["host"])]
-   var info_plate := PanelContainer.new()
-   info_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-   info_plate.position = Vector2(278, 592)
-   info_plate.size = Vector2(724, 46)
-   info_plate.add_theme_stylebox_override("panel", chase_metal_style("blue"))
-   var info_text := Label.new()
-   info_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-   info_text.text = details
-   info_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-   info_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-   info_text.add_theme_font_size_override("font_size", 17)
-   info_text.add_theme_color_override("font_color", Color.WHITE)
-   info_plate.add_child(info_text)
-   menu_table_layer.add_child(info_plate)
-   action("PLAY " + str(format_info["title"]), _launch_selected_menu_mode)
-  "HOSTS":
-   heading("HOST SELECTION")
-   action("CHOOSE HOST", show_host_select)
-  "CREATE HOST":
-   heading("HOST CREATOR")
-   action("OPEN CREATE HOST", show_create_host)
-  "TEAM MEMBERS":
-   heading("CONTESTANT CREATOR")
-   action("CREATE / EDIT TEAM MEMBERS", show_contestant_names)
-  "STUDIO":
-   heading("3D STUDIO")
-   action("OPEN 3D STUDIO PREVIEW", open_3d_studio_preview)
-   action("UK STUDIO TEST", show_3d_studio_preview)
-  "AUDIO":
-   heading("MUSIC AND AUDIO")
-   action("MUSIC SOUND: " + ("8-BIT-STYLE LO-FI" if retro_audio_enabled else "ORIGINAL AUDIO") + " · TOGGLE", func():
-    retro_audio_enabled = not retro_audio_enabled
-    AudioServer.set_bus_effect_enabled(retro_audio_bus, 0, retro_audio_enabled)
-    show_menu()
-   )
-   action("IMPORT MAIN MENU MUSIC (MP3)", func(): import_music("menu-theme"))
-  "CREDITS":
-   heading("CREDITS")
-   action("VIEW CREDITS", show_credits)
- # The studio stays visible behind the tabbed navigation.
+ action("BACK", show_menu)
+
+func show_compact_options() -> void:
+ clear_ui()
+ draw_studio()
+ heading("OPTIONS")
+ action("CHOOSE HOST", show_host_select)
+ action("CREATE HOST", show_create_host)
+ action("EDIT TEAM MEMBERS", show_contestant_names)
+ action("TOGGLE RETRO AUDIO", func():
+  retro_audio_enabled = not retro_audio_enabled
+  AudioServer.set_bus_effect_enabled(retro_audio_bus, 0, retro_audio_enabled)
+  show_compact_options()
+ )
+ action("IMPORT MENU MUSIC", func(): import_music("menu-theme"))
+ action("BACK", show_menu)
+
+func show_compact_extras() -> void:
+ clear_ui()
+ draw_studio()
+ heading("EXTRAS")
+ if maverick_unlocked:
+  action("CREATE A CHASER", show_create_chaser)
+ else:
+  label("CREATE A CHASER · LOCKED")
+ action("3D STUDIO PREVIEW", open_3d_studio_preview)
+ action("UK STUDIO TEST", show_3d_studio_preview)
+ action("CREDITS", show_credits)
+ action("BACK", show_menu)
 
 func _launch_selected_menu_mode() -> void:
  # Resolve the active format explicitly, avoiding conditional-expression
