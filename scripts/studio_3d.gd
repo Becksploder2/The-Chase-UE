@@ -29,7 +29,7 @@ func _ready() -> void:
   studio_format = selected_preview_format
  var root: Node3D = self
  camera = Camera3D.new()
- camera.position = Vector3(0, 7.2, 17)
+ camera.position = Vector3(0, 8.0, 20)
  camera.current = true
  camera.fov = 60
  root.add_child(camera)
@@ -191,25 +191,11 @@ func build_uk_reference_set(root: Node3D) -> void:
  block(bradley, Vector3(0.0, 2.07, 0), Vector3(2.12, 0.07, 1.32), Color("#596b9b"))
  block(bradley, Vector3(-0.94, 1.12, 0.59), Vector3(0.07, 1.65, 0.08), Color("#3566de"), true)
  block(bradley, Vector3(0.0, 0.13, 0.61), Vector3(2.0, 0.08, 0.08), Color("#3566de"), true)
- # UK ladder: red chaser zone, two cyan steps, navy lower steps.
- # Keep it separate from the table, as an illuminated display in the 3D scene.
- var ladder := Node3D.new()
- ladder.name = "UK Chase ladder"
- ladder.position = Vector3(4.2, 1.1, -3.8)
- ladder.rotation_degrees.y = -22
- root.add_child(ladder)
- for j in range(7):
-  var tile_color := Color("#bb1628") if j == 0 else Color("#07bdbd") if j <= 2 else Color("#101b79")
-  block(ladder, Vector3(0, 2.85 - j * 0.47, 0), Vector3(2.05 - j * 0.055, 0.43, 0.14), tile_color, j <= 2)
-  block(ladder, Vector3(0, 2.62 - j * 0.47, 0.09), Vector3(2.05 - j * 0.055, 0.035, 0.07), Color("#a7d6ef"), true)
- block(ladder, Vector3(0, 0.95, 0.14), Vector3(1.9, 0.41, 0.1), Color("#101a64"), true)
- var prize := Label3D.new()
- prize.text = "£9,000"
- prize.font_size = 70
- prize.pixel_size = 0.003
- prize.position = Vector3(0, 0.95, 0.23)
- prize.modulate = Color.WHITE
- ladder.add_child(prize)
+ # Integrated entrance walkway; no duplicate ladder or static prize display.
+ block(root, Vector3(0, 1.1, -6.65), Vector3(3.0, 2.2, 0.85), Color("#111529"))
+ block(root, Vector3(0, 2.23, -6.65), Vector3(3.0, 0.06, 0.85), Color("#26364e"))
+ for side in [-1, 1]:
+  block(root, Vector3(side * 1.48, 2.28, -6.65), Vector3(0.06, 0.06, 0.85), Color("#ed3347"), true)
  # Blue overhead spotlights and a red floor reflection effect.
  for i in range(8):
   var spot := SpotLight3D.new()
@@ -292,7 +278,7 @@ func build_uk_entrance(root: Node3D) -> void:
   var angle := deg_to_rad(45.0 + float(i) * 270.0 / 28.0)
   var segment := MeshInstance3D.new()
   var shape := BoxMesh.new()
-  shape.size = Vector3(0.65, 0.43, 0.55)
+  shape.size = Vector3(0.43, 0.65, 0.55)
   segment.mesh = shape
   segment.position = Vector3(cos(angle) * 2.4, 3.3 + sin(angle) * 2.4, -7.55)
   segment.rotation.z = angle
@@ -375,7 +361,7 @@ func set_broadcast_shot(game_phase: String) -> void:
  if not is_instance_valid(camera):
   return
  var target := Vector3(0, 1.1, 0)
- var position := Vector3(0, 7.2, 17)
+ var position := Vector3(0, 8.0, 20)
  var lens := 60.0
  if studio_format == "UK":
   if game_phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
