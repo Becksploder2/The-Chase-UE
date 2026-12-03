@@ -92,9 +92,7 @@ func _ready() -> void:
  # Raised Chaser platform and contestant desks.
  block(root, Vector3(0, 0.65, -5.2), Vector3(7, 1.3, 3.2), Color("#17265a"))
  block(root, Vector3(0, 1.6, -5.1), Vector3(4.4, 0.4, 1.2), Color("#277fd2"), true)
- for x in [-3.5, -1.2, 1.2, 3.5]:
-  block(root, Vector3(x, 0.75, 3.2), Vector3(1.9, 1.5, 1.1), Color("#17447b"))
-  block(root, Vector3(x, 1.55, 3.2), Vector3(2.0, 0.12, 1.25), Color("#4bbcf5"), true)
+ build_team_desk(root, Vector3(-6.4, 0, 2.8), 4, Color("#17447b"), Color("#4bbcf5"))
  # The Chase table: a long sloping illuminated playing surface.
  block(root, Vector3(0, 0.5, -0.7), Vector3(3.2, 1.0, 7.5), Color("#102e63"))
  for j in range(7):
@@ -162,22 +160,7 @@ func build_uk_reference_set(root: Node3D) -> void:
  plinth_mat.metallic = 0.7
  plinth.material_override = plinth_mat
  root.add_child(plinth)
- # Rear blue score desk, based on the distant scoreboard in the photograph.
- block(root, Vector3(-3.3, 0.95, -7.0), Vector3(4.4, 1.65, 0.85), Color("#174b9b"))
- block(root, Vector3(-3.3, 1.6, -6.49), Vector3(4.1, 0.22, 0.08), Color("#53d4ff"), true)
- # Contestants' long blue desk at the rear of the UK studio.
- # Four illuminated positions sit behind a continuous curved-looking fascia.
- var contestant_desk := Node3D.new()
- contestant_desk.name = "UK contestant table"
- contestant_desk.position = Vector3(-3.3, 0, -6.15)
- root.add_child(contestant_desk)
- block(contestant_desk, Vector3(0, 0.85, 0), Vector3(5.8, 1.35, 1.05), Color("#102c69"))
- block(contestant_desk, Vector3(0, 1.56, 0), Vector3(6.15, 0.14, 1.28), Color("#7ab7e8"), true)
- block(contestant_desk, Vector3(0, 0.88, 0.55), Vector3(5.4, 0.72, 0.08), Color("#1766bb"), true)
- for seat in range(4):
-  var x := -2.05 + seat * 1.37
-  block(contestant_desk, Vector3(x, 1.06, 0.61), Vector3(0.08, 0.93, 0.06), Color("#a8e8ff"), true)
-  block(contestant_desk, Vector3(x, 1.68, 0.04), Vector3(0.85, 0.08, 0.48), Color("#153f83"))
+ build_team_desk(root, Vector3(-6.4, 0, 2.8), 4, Color("#102c69"), Color("#7ab7e8"))
  # Bradley's trademark C-shaped podium, modeled with separate upper, lower
  # and left-hand curved segments; right side deliberately stays open.
  var bradley := Node3D.new()
@@ -232,10 +215,7 @@ func build_gsn_reference_set(root: Node3D) -> void:
   block(root, Vector3(0, 0.58 + j * 0.07, -4.2 + j * 1.0), Vector3(3.6, 0.08, 0.85), Color("#0c70b7") if j % 2 == 0 else Color("#1b3e85"), true)
  block(root, Vector3(0, 1.2, -6.4), Vector3(5.2, 1.9, 1.25), steel)
  block(root, Vector3(0, 2.2, -6.4), Vector3(5.4, 0.15, 1.5), cyan, true)
- for seat in range(3):
-  var x := -2.6 + seat * 2.6
-  block(root, Vector3(x, 0.8, 4.4), Vector3(2.0, 1.5, 1.3), steel)
-  block(root, Vector3(x, 1.65, 4.4), Vector3(2.15, 0.14, 1.4), cyan, true)
+ build_team_desk(root, Vector3(-6.4, 0, 2.8), 4, steel, cyan)
  block(root, Vector3(0, 4.2, -8.0), Vector3(9.4, 2.4, 0.2), Color("#082b5c"))
  block(root, Vector3(0, 4.2, -7.86), Vector3(8.6, 1.9, 0.08), cyan, true)
  add_studio_spots(root, cyan)
@@ -255,13 +235,30 @@ func build_abc_reference_set(root: Node3D) -> void:
   block(root, Vector3(0, 0.72, -3.9 + j * 1.0), Vector3(4.3, 0.09, 0.87), pink if j == 0 else blue, true)
  block(root, Vector3(0, 1.1, -6.5), Vector3(6.4, 1.6, 1.5), Color("#1a184a"))
  block(root, Vector3(0, 1.98, -6.5), Vector3(6.7, 0.17, 1.75), pink, true)
- for seat in range(3):
-  var x := -2.7 + seat * 2.7
-  block(root, Vector3(x, 0.85, 4.5), Vector3(2.1, 1.6, 1.4), Color("#181c4a"))
-  block(root, Vector3(x, 1.73, 4.5), Vector3(2.2, 0.13, 1.5), blue, true)
+ build_team_desk(root, Vector3(-6.4, 0, 2.8), 3, Color("#181c4a"), blue)
  block(root, Vector3(0, 4.0, -8.0), Vector3(10.0, 2.8, 0.2), Color("#220c38"))
  block(root, Vector3(0, 4.0, -7.86), Vector3(9.3, 2.25, 0.08), pink, true)
  add_studio_spots(root, pink)
+
+func build_team_desk(root: Node3D, location: Vector3, seats: int, body: Color, accent: Color) -> void:
+ var desk := Node3D.new()
+ desk.name = "Continuous contestant team desk"
+ desk.position = location
+ desk.rotation_degrees.y = 65.0
+ root.add_child(desk)
+ var width := float(seats) * 1.55
+ block(desk, Vector3(0, 0.75, 0), Vector3(width, 1.5, 1.05), body)
+ block(desk, Vector3(0, 1.54, 0), Vector3(width + 0.16, 0.12, 1.25), accent, true)
+ for seat in range(seats):
+  var x := (float(seat) - float(seats - 1) / 2.0) * 1.55
+  block(desk, Vector3(x, 0.95, 0.56), Vector3(1.42, 0.62, 0.06), Color("#091a36"))
+  block(desk, Vector3(x, 1.65, 0.15), Vector3(0.22, 0.10, 0.22), Color("#e02c43"), true)
+  var display := Label3D.new()
+  display.text = "PLAYER %d" % (seat + 1)
+  display.font_size = 48
+  display.pixel_size = 0.006
+  display.position = Vector3(x, 0.95, 0.61)
+  desk.add_child(display)
 
 func add_studio_spots(root: Node3D, accent: Color) -> void:
  for i in range(7):
@@ -361,7 +358,7 @@ func set_broadcast_shot(game_phase: String) -> void:
  if not is_instance_valid(camera):
   return
  var target := Vector3(0, 1.1, 0)
- var position := Vector3(0, 8.0, 20)
+ var position := Vector3(8.5, 8.0, 18)
  var lens := 60.0
  if studio_format == "UK":
   if game_phase in ["head_to_head", "head_to_head_reveal", "regular_offers"]:
@@ -370,7 +367,7 @@ func set_broadcast_shot(game_phase: String) -> void:
    lens = 55.0
   elif game_phase == "cash":
    position = Vector3(1.5, 4.2, 5.5)
-   target = Vector3(-3.3, 1.5, -6.15)
+   target = Vector3(0, 1.5, 3.5)
    lens = 48.0
  elif studio_format == "BTC" and game_phase == "btc_battle":
   position = Vector3(0, 5.8, 13.8)
