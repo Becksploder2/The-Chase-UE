@@ -14,8 +14,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
  if event is InputEventKey and event.pressed:
   if event.keycode == KEY_ESCAPE:
    get_tree().change_scene_to_file("res://scenes/bootstrap.tscn")
-  elif event.keycode in [KEY_1, KEY_2, KEY_3]:
-   selected_preview_format = ["UK", "GSN", "ABC"][event.keycode - KEY_1]
+  elif event.keycode in [KEY_1, KEY_2, KEY_3, KEY_4]:
+   selected_preview_format = ["UK", "GSN", "ABC", "BTC"][event.keycode - KEY_1]
    get_tree().reload_current_scene()
 
 func _process(delta: float) -> void:
@@ -47,7 +47,7 @@ func _ready() -> void:
  key.rotation_degrees = Vector3(-50, -25, 0)
  key.light_energy = 1.4
  root.add_child(key)
- block(root, Vector3(0, -0.25, 0), Vector3(24, 0.5, 18), Color("#121b39"), true)
+ block(root, Vector3(0, -0.25, 0), Vector3(24, 0.5, 18), Color("#090e1c"))
  block(root, Vector3(0, 4, -8.5), Vector3(24, 8, 0.4), Color("#101c49"))
  for i in range(13):
   block(root, Vector3(-11.5 + i * 1.9, 4.2, -8.15), Vector3(0.23, 6.5, 0.15), Color("#1f80d0"), true)
@@ -194,7 +194,7 @@ func build_uk_reference_set(root: Node3D) -> void:
 func add_preview_legend(root: Node3D) -> void:
  var caption := Label3D.new()
  caption.name = "Preview studio label"
- caption.text = studio_format + " STUDIO   |   1 UK  2 GSN  3 ABC   ESC BACK"
+ caption.text = studio_format + " STUDIO   |   1 UK  2 GSN  3 ABC  4 BTC   ESC BACK"
  caption.font_size = 46
  caption.pixel_size = 0.006
  caption.position = Vector3(0, 6.7, -6.5)
@@ -218,6 +218,10 @@ func build_gsn_reference_set(root: Node3D) -> void:
  build_team_desk(root, Vector3(-6.4, 0, 2.8), 4, steel, cyan)
  block(root, Vector3(0, 4.2, -8.0), Vector3(9.4, 2.4, 0.2), Color("#082b5c"))
  block(root, Vector3(0, 4.2, -7.86), Vector3(8.6, 1.9, 0.08), cyan, true)
+ us_host_podium(root, cyan, steel)
+ for side in [-1, 1]:
+  block(root, Vector3(side * 3.0, 3.0, -7.4), Vector3(0.35, 5.6, 0.55), cyan, true)
+ block(root, Vector3(0, 5.8, -7.4), Vector3(6.3, 0.32, 0.55), cyan, true)
  add_studio_spots(root, cyan)
 
 func build_abc_reference_set(root: Node3D) -> void:
@@ -238,6 +242,11 @@ func build_abc_reference_set(root: Node3D) -> void:
  build_team_desk(root, Vector3(-6.4, 0, 2.8), 3, Color("#181c4a"), blue)
  block(root, Vector3(0, 4.0, -8.0), Vector3(10.0, 2.8, 0.2), Color("#220c38"))
  block(root, Vector3(0, 4.0, -7.86), Vector3(9.3, 2.25, 0.08), pink, true)
+ us_host_podium(root, blue, Color("#181c4a"))
+ for i in range(8):
+  block(root, Vector3(0, 0.12 + i * 0.14, -7.1 + i * 0.24), Vector3(3.2, 0.24 + i * 0.28, 0.24), Color("#191d3c"))
+ for side in [-1, 1]:
+  block(root, Vector3(side * 4.2, 3.4, -7.55), Vector3(0.12, 0.12, 2.2), blue, true)
  add_studio_spots(root, pink)
 
 func build_team_desk(root: Node3D, location: Vector3, seats: int, body: Color, accent: Color) -> void:
@@ -271,20 +280,44 @@ func add_studio_spots(root: Node3D, accent: Color) -> void:
 
 func build_uk_entrance(root: Node3D) -> void:
  # Continuous curved red C, with a clear opening and dark entrance behind it.
- for i in range(29):
-  var angle := deg_to_rad(45.0 + float(i) * 270.0 / 28.0)
-  var segment := MeshInstance3D.new()
-  var shape := BoxMesh.new()
-  shape.size = Vector3(0.43, 0.65, 0.55)
-  segment.mesh = shape
-  segment.position = Vector3(cos(angle) * 2.4, 3.3 + sin(angle) * 2.4, -7.55)
-  segment.rotation.z = angle
-  var material := StandardMaterial3D.new()
-  material.albedo_color = Color("#e71d35")
-  material.emission_enabled = true
-  material.emission = material.albedo_color
-  segment.material_override = material
-  root.add_child(segment)
+ block(root, Vector3(0, 4.1, -8.02), Vector3(6.6, 6.8, 0.18), Color("#080913"))
+ curved_band(root, Vector3(0, 4.0, -7.78), 2.55, 0.48, 0.38, 45.0, 315.0, Color("#e71d35"), true, false)
+
+# Continuous extruded annular segment, rather than disconnected rectangular pieces.
+func curved_band(parent: Node3D, center: Vector3, radius: float, width: float, depth: float, start: float, finish: float, tint: Color, glow: bool, horizontal: bool) -> void:
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in range(64):
+  var points: Array[Vector3] = []
+  for angle in [lerpf(start, finish, float(i)/64.0), lerpf(start, finish, float(i+1)/64.0)]:
+   var rad := deg_to_rad(angle)
+   for edge in [radius-width/2.0, radius+width/2.0]:
+    for face in [-depth/2.0, depth/2.0]:
+     var p := Vector3(cos(rad)*edge, sin(rad)*edge, face)
+     points.append(Vector3(p.x,p.z,p.y) if horizontal else p)
+  for indices in [[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]]:
+   for index in [indices[0],indices[1],indices[2],indices[0],indices[2],indices[3]]:
+    surface.add_vertex(points[index])
+ surface.generate_normals()
+ var mesh := MeshInstance3D.new()
+ mesh.mesh = surface.commit()
+ mesh.position = center
+ var mat := StandardMaterial3D.new()
+ mat.albedo_color = tint
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ mat.emission_enabled = glow
+ mat.emission = tint
+ mesh.material_override = mat
+ parent.add_child(mesh)
+
+func us_host_podium(root: Node3D, accent: Color, body: Color) -> void:
+ var podium := Node3D.new()
+ podium.position = Vector3(5.7,0,2.1)
+ podium.rotation_degrees.y = -25
+ root.add_child(podium)
+ block(podium, Vector3(0,0.65,0), Vector3(1.2,1.3,0.85), body)
+ block(podium, Vector3(0,1.36,0), Vector3(1.55,0.13,1.05), accent, true)
+ block(podium, Vector3(0,0.75,0.44), Vector3(0.9,0.75,0.05), accent, true)
 
 func update_live_board(player_step: int, chaser_step: int) -> void:
  if live_markers.is_empty():
@@ -308,6 +341,8 @@ func build_btc_set(root: Node3D) -> void:
  # Dedicated arena: five curved desk stations, central contestant and host.
  var blue := Color("#167dff")
  var red := Color("#e51c43")
+ curved_band(root, Vector3(0,0.35,4.5), 10.0, 2.6, 0.7, 238.0, 302.0, Color("#10162c"), false, true)
+ curved_band(root, Vector3(0,2.05,4.5), 9.5, 1.05, 0.16, 238.0, 302.0, blue, true, true)
  for i in range(5):
   var angle := deg_to_rad(float(i - 2) * 15.0)
   var station := Node3D.new()
