@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const src=fs.readFileSync(process.argv[2]||path.join(__dirname,'../src/game.js'),'utf8');
+const helper=src.slice(src.indexOf('// Generic, installed UK-English speech profile'),src.indexOf('const shell=(content)=>'));
+let dialog='Who are we playing today?',host='Bradley Walsh',spoken=[],cancelled=0;
+const voices=[{name:'Microsoft David',lang:'en-US'},{name:'Google UK English Female',lang:'en-GB'},{name:'Microsoft Ryan Natural',lang:'en-GB'}];
+const context={localStorage:{getItem:()=>null,setItem:()=>{}},s:{mode:'uk',phase:'cashend',player:0},currentHost:()=>host,root:{querySelector:()=>({textContent:dialog})},speechSynthesis:{getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>cancelled++},SpeechSynthesisUtterance:function(t){this.text=t},updateSoundButtons(){}};
+vm.createContext(context);vm.runInContext(helper,context);vm.runInContext('syncHostVoice()',context);
+assert.equal(spoken.length,1);assert.equal(spoken[0].voice.name,'Microsoft Ryan Natural');assert.equal(spoken[0].lang,'en-GB');assert(spoken[0].rate>1);
+vm.runInContext('syncHostVoice()',context);assert.equal(spoken.length,1);
+context.s.phase='cash';vm.runInContext('syncHostVoice()',context);assert.equal(spoken.length,1);assert.equal(cancelled,2);
+context.s.phase='reveal';dialog='Please welcome our opponent!';vm.runInContext('syncHostVoice()',context);assert.equal(spoken.length,2);
+host='Sara Haines';vm.runInContext('syncHostVoice()',context);assert.equal(spoken.length,2);
+host='Bradley Walsh';vm.runInContext('toggleHostVoice();syncHostVoice()',context);assert.equal(spoken.length,2);
+console.log('UK HOST VOICE PROFILE TEST PASS');
