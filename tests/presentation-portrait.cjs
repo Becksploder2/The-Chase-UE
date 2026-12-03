@@ -1,0 +1,14 @@
+const fs=require('fs'), vm=require('vm'), assert=require('assert');
+const src=fs.readFileSync(require('path').join(__dirname,'../src/game.js'),'utf8');
+const functions=['stageScene','cashEnd','reveal'].map(name=>src.split('\n').find(line=>line.startsWith('function '+name+'('))).join('\n');
+const p=['Test Opponent','The Strategist','',{}];
+const s={mode:'uk',phase:'cash',selected:p,team:['Contestant'],player:0,correct:3,results:[]};
+let rendered='';
+const context={s,MODES:{uk:{title:'Original test studio',roster:[p]},btc:{title:'Group test',roster:[p]}},BANTER:{'Test Opponent':'Our next opponent is ready.'},teamLooks:[{}],currentHost:()=> 'Test Host',safe:x=>String(x),bodyAvatar:()=>'<span class="body"></span>',avatar:x=>'<div class="avatar">'+x[0]+'</div>',shell:x=>rendered=x,header:()=>'<header></header>',hostLine:x=>'<div class="host">'+x+'</div>',button:(label,action)=>'<button data-action="'+action+'">'+label+'</button>',ChaseAudio:{stop(){}},audioEngine:{},stop(){},cashValue:()=>1000,money:x=>'$'+x};
+vm.createContext(context);
+vm.runInContext(functions,context);
+vm.runInContext('cashEnd()',context);assert(rendered.includes('Who are we playing today?'));assert(s.phase==='cashend');assert(!rendered.includes('opponent-portrait-card'));
+vm.runInContext('reveal()',context);assert(s.phase==='reveal');assert(rendered.includes('opponent-portrait-card'));assert(rendered.includes('Please welcome Test Opponent!'));assert(rendered.includes('data-action="challenge"'));
+s.phase='head';assert(!vm.runInContext('stageScene()',context).includes('opponent-portrait-card'));
+s.mode='btc';s.phase='cash';vm.runInContext('cashEnd()',context);assert(rendered.includes('Who are we playing today?'));vm.runInContext('reveal()',context);assert(!rendered.includes('opponent-portrait-card'));assert(rendered.includes('Choose your challenge'));
+console.log('PORTABLE PORTRAIT PRESENTATION TEST PASS');
