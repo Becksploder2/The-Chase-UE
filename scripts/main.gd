@@ -469,14 +469,10 @@ func cast_card(name: String, can_select: bool = false) -> void:
   line.add_child(pick)
  overlay.add_child(line)
 
+var regular_intro_lineup: Array = []
+
 func eligible_chasers() -> Array:
- var roster: Array = []
- if mode == "gsn":
-  roster = ["Mark Labbett"]
- elif mode == "abc":
-  roster = ["Ken Jennings", "James Holzhauer", "Brad Rutter", "Victoria Groce", "Brandon Blackwell", "Buzzy Cohen", "Mark Labbett"]
- else:
-  roster = ["Mark Labbett", "Anne Hegerty", "Shaun Wallace", "Paul Sinha", "Jenny Ryan", "Darragh Ennis"]
+ var roster: Array = OFFICIAL_CHASERS.duplicate()
  if maverick_unlocked:
   roster.append("Maverick")
  roster.append_array(custom_chaser_details.keys())
@@ -1577,6 +1573,14 @@ func start_intro() -> void:
   active_chaser = str(bag.pop_back())
   chaser_shuffle_bags[mode] = bag
   last_random_chasers[mode] = active_chaser
+ regular_intro_lineup.clear()
+ if mode != "btc":
+  var others: Array = candidates.filter(func(name): return name != active_chaser)
+  others.shuffle()
+  regular_intro_lineup.append(active_chaser)
+  for i in range(mini(5, others.size())):
+   regular_intro_lineup.append(others[i])
+  regular_intro_lineup.shuffle()
  chaser_revealed = false
  current_contestant = 1
  surviving_contestants = 0
@@ -1739,6 +1743,13 @@ func show_intro() -> void:
     heading("THE CHASERS ARE READY!")
     btc_opening_visual()
     label("%s: Five formidable minds. One contestant. Can you beat the Chasers?" % current_host())
+ elif intro_step > 0 and intro_step <= regular_intro_lineup.size():
+  var name := str(regular_intro_lineup[intro_step - 1])
+  heading("CHASER %d OF %d" % [intro_step, regular_intro_lineup.size()])
+  cast_card(current_host())
+  chaser_led_intro(name)
+  label("%s: %s" % [current_host(), chaser_host_roast(name)])
+  label("%s · %s" % [name, str(CAST_NICKNAMES.get(name, custom_chaser_details.get(name, {}).get("nickname", "CHASER")))])
  else:
   label("WELCOME TO THE CHASE")
   cast_card(current_host())
@@ -1758,7 +1769,7 @@ func show_intro() -> void:
 
 func next_intro() -> void:
  intro_step += 1
- if intro_step >= (4 + btc_lineup().size() if mode == "btc" else 1):
+ if intro_step >= (4 + btc_lineup().size() if mode == "btc" else 1 + regular_intro_lineup.size()):
   begin_cash()
  else:
   show_intro()
